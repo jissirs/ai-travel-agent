@@ -21,3 +21,6 @@ __pycache__/
 node_modules/
 dist/
 dist-ssr/
+
+# Claude Code local settings/state — should not be committed
+.claude/
