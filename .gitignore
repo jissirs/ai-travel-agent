@@ -1,0 +1,23 @@
+# Root-level safety net — คีย์ลับต้องไม่หลุดขึ้น git ไม่ว่าจะอยู่ตรงไหนในโปรเจกต์
+.env
+.env.*
+!**/.env.example
+!**/env.example
+*serviceAccountKey*.json
+*.pem
+*.key
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Python
+__pycache__/
+*.py[cod]
+
+# Node
+node_modules/
+dist/
+dist-ssr/

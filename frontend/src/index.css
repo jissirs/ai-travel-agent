@@ -1,0 +1,155 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    font-family: 'Noto Sans Thai', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    line-height: 1.5;
+    font-weight: 400;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  html, body, #root {
+    height: 100%;
+  }
+
+  body {
+    margin: 0;
+    padding: 0;
+    min-width: 320px;
+    min-height: 100vh;
+    width: 100%;
+    box-sizing: border-box;
+    overflow-x: hidden;
+  }
+
+  a {
+    font-weight: 500;          /* font-medium */
+    color: #4f46e5;            /* text-indigo-600 */
+    text-decoration: none;     /* no-underline */
+  }
+
+  a:hover {
+    color: #6366f1;            /* text-indigo-500 */
+  }
+}
+
+/* ========== Custom scrollbar สำหรับหน้า Home และ My Bookings ========== */
+body.page-home,
+body.page-bookings {
+  /* Firefox */
+  scrollbar-width: thin;
+  scrollbar-color: #93c5fd #e0e7ff;
+}
+
+body.page-home::-webkit-scrollbar,
+body.page-bookings::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+body.page-home::-webkit-scrollbar-track,
+body.page-bookings::-webkit-scrollbar-track {
+  background: #e0e7ff;
+  border-radius: 10px;
+  margin: 4px;
+}
+
+body.page-home::-webkit-scrollbar-thumb,
+body.page-bookings::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #3b82f6 0%, #1e40af 100%);
+  border-radius: 10px;
+  border: 2px solid #e0e7ff;
+}
+
+body.page-home::-webkit-scrollbar-thumb:hover,
+body.page-bookings::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, #2563eb 0%, #1e3a8a 100%);
+}
+
+body.page-home::-webkit-scrollbar-thumb:active,
+body.page-bookings::-webkit-scrollbar-thumb:active {
+  background: #1e40af;
+}
+
+body.page-home::-webkit-scrollbar-corner,
+body.page-bookings::-webkit-scrollbar-corner {
+  background: #e0e7ff;
+  border-radius: 0 0 10px 0;
+}
+
+/* ========== Font Size System ========== */
+/* ค่า default (medium) */
+:root {
+  --fs-base:   15px;
+  --fs-sm:     13px;
+  --fs-lg:     18px;
+  --fs-xl:     22px;
+  --fs-2xl:    26px;
+  --fs-label:  13px;
+  --fs-small:  12px;
+}
+
+[data-font-size="small"] {
+  --fs-base:   13px;
+  --fs-sm:     11px;
+  --fs-lg:     15px;
+  --fs-xl:     19px;
+  --fs-2xl:    22px;
+  --fs-label:  11px;
+  --fs-small:  10px;
+}
+
+[data-font-size="medium"] {
+  --fs-base:   15px;
+  --fs-sm:     13px;
+  --fs-lg:     18px;
+  --fs-xl:     22px;
+  --fs-2xl:    26px;
+  --fs-label:  13px;
+  --fs-small:  12px;
+}
+
+[data-font-size="large"] {
+  --fs-base:   18px;
+  --fs-sm:     15px;
+  --fs-lg:     22px;
+  --fs-xl:     26px;
+  --fs-2xl:    30px;
+  --fs-label:  15px;
+  --fs-small:  13px;
+}
+
+/* Apply base font size ทั่วทั้ง app */
+[data-font-size] {
+  font-size: var(--fs-base);
+}
+[data-font-size] p,
+[data-font-size] span,
+[data-font-size] li,
+[data-font-size] td,
+[data-font-size] th,
+[data-font-size] input,
+[data-font-size] select,
+[data-font-size] textarea,
+[data-font-size] button {
+  font-size: var(--fs-base);
+}
+[data-font-size] small,
+[data-font-size] .text-sm,
+[data-font-size] .settings-item-label small {
+  font-size: var(--fs-small);
+}
+[data-font-size] h1 { font-size: var(--fs-2xl); }
+[data-font-size] h2 { font-size: var(--fs-xl); }
+[data-font-size] h3 { font-size: var(--fs-lg); }
+[data-font-size] h4,
+[data-font-size] h5,
+[data-font-size] h6 { font-size: var(--fs-base); }
+[data-font-size] label { font-size: var(--fs-label); }
+
+/* ใช้ตอน lazy load หน้าเอเย่นต์ (แชท) */
+@keyframes chat-loading-spin {
+  to { transform: rotate(360deg); }
+}
