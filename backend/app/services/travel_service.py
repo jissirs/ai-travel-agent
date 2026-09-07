@@ -750,9 +750,11 @@ class TravelOrchestrator:
     # Core Data Fetchers (Amadeus REST)
     # -------------------------------------------------------------------------
     
-    async def get_flights(self, origin: str = "BKK", destination: str = "NRT", departure_date: str = None, adults: int = 1, children: int = 0, infants: int = 0, non_stop: bool = False, cabin_class: Optional[str] = None, return_date: str = None, max_price: Optional[int] = None) -> List[Dict[str, Any]]:
+    async def _get_flights_duffel(self, origin: str = "BKK", destination: str = "NRT", departure_date: str = None, adults: int = 1, children: int = 0, infants: int = 0, non_stop: bool = False, cabin_class: Optional[str] = None, return_date: str = None, max_price: Optional[int] = None) -> List[Dict[str, Any]]:
         """
-        Fetch Flight Offers — ผ่าน Duffel API (self-service; Amadeus self-service ปิดถาวรตั้งแต่ 17 ก.ค. 2026)
+        [DISABLED / ไม่ได้ใช้เป็นหลักในต้นฉบับนี้] Fetch Flight Offers ผ่าน Duffel API
+        โปรเจกต์ต้นฉบับนี้ยึด Gemini+Amadeus เป็นสถาปัตยกรรมหลัก — ใช้ get_flights() (Amadeus) แทน
+        เก็บ Duffel implementation นี้ไว้เผื่อสลับกลับมาใช้ในอนาคต (ดู AITravelAgent_backup_duffel/ สำหรับเวอร์ชันที่ใช้งานได้จริง)
 
         คืนผลลัพธ์เป็น list ของ dict รูปทรงแบบ Amadeus flight-offer เพื่อให้
         data_aggregator.py._normalize_flight() และโค้ดจองใน app/api/booking.py ใช้ได้โดยไม่ต้องแก้
@@ -821,10 +823,25 @@ class TravelOrchestrator:
             logger.error(f"❌ Flight search error for {origin_code} → {dest_code} on {date}: {e}", exc_info=True)
             return []
 
-    async def _get_flights_amadeus_legacy(self, origin: str = "BKK", destination: str = "NRT", departure_date: str = None, adults: int = 1, children: int = 0, infants: int = 0, non_stop: bool = False, cabin_class: Optional[str] = None, return_date: str = None, max_price: Optional[int] = None) -> List[Dict[str, Any]]:
+    async def get_flights(self, origin: str = "BKK", destination: str = "NRT", departure_date: str = None, adults: int = 1, children: int = 0, infants: int = 0, non_stop: bool = False, cabin_class: Optional[str] = None, return_date: str = None, max_price: Optional[int] = None) -> List[Dict[str, Any]]:
         """
-        [LEGACY / ไม่ได้ใช้งานแล้ว] เก็บไว้อ้างอิงเผื่อย้ายกลับไป Amadeus Enterprise ในอนาคต
-        Amadeus self-service API ปิดถาวรตั้งแต่ 17 ก.ค. 2026 — ใช้ get_flights() (Duffel) แทน
+        Fetch Flight Offers with flexible parameters (Amadeus — สถาปัตยกรรมต้นฉบับ Gemini+Amadeus)
+
+        ⚠️ หมายเหตุ (ก.ย. 2026): Amadeus self-service API portal ปิดถาวรตั้งแต่ 17 ก.ค. 2026
+        คีย์ self-service แบบที่ตั้งค่าไว้ใน .env จะไม่ทำงานอีกต่อไปจนกว่าจะอัปเกรดเป็น Amadeus Enterprise
+        (มีเวอร์ชันที่ใช้งานได้จริงผ่าน Duffel อยู่ที่ AITravelAgent_backup_duffel/ และ _get_flights_duffel() ในไฟล์นี้)
+
+        Args:
+            origin: Origin city name or IATA code
+            destination: Destination city name or IATA code
+            departure_date: Departure date in YYYY-MM-DD format
+            adults: Number of adult passengers
+            children: Number of child passengers (2-11)
+            infants: Number of infant passengers (under 2)
+            non_stop: If True, only return non-stop flights
+            cabin_class: Cabin class (ECONOMY, PREMIUM_ECONOMY, BUSINESS, FIRST)
+            return_date: Return date in YYYY-MM-DD format (round-trip if provided)
+            max_price: Maximum price per traveler in THB (Amadeus maxPrice filter)
         """
         token = await self._get_amadeus_token()
         
@@ -1222,11 +1239,11 @@ class TravelOrchestrator:
             if formatted:
                 item["address"] = formatted
 
-    async def get_hotels(self, city_code: str = None, location_name: str = None, check_in: str = None, check_out: str = None, guests: int = 1) -> List[Dict[str, Any]]:
+    async def _get_hotels_duffel(self, city_code: str = None, location_name: str = None, check_in: str = None, check_out: str = None, guests: int = 1) -> List[Dict[str, Any]]:
         """
-        Fetch Hotel Offers — ผ่าน Duffel Stays API (self-service; Amadeus self-service ปิดถาวรตั้งแต่ 17 ก.ค. 2026)
-
-        คืนผลลัพธ์เป็น list ของ dict รูปทรงแบบ Amadeus hotel-offer เพื่อให้ _normalize_hotel() ใช้ได้โดยไม่ต้องแก้
+        [DISABLED / ไม่ได้ใช้เป็นหลักในต้นฉบับนี้] Fetch Hotel Offers ผ่าน Duffel Stays API
+        โปรเจกต์ต้นฉบับนี้ยึด Gemini+Amadeus เป็นสถาปัตยกรรมหลัก — ใช้ get_hotels() (Amadeus) แทน
+        เก็บ Duffel implementation นี้ไว้เผื่อสลับกลับมาใช้ในอนาคต (ดู AITravelAgent_backup_duffel/ สำหรับเวอร์ชันที่ใช้งานได้จริง)
         """
         try:
             loc = (location_name or city_code or "").strip()
@@ -1263,10 +1280,13 @@ class TravelOrchestrator:
             logger.error(f"❌ Hotel search error for '{location_name or city_code}': {e}", exc_info=True)
             return []
 
-    async def _get_hotels_amadeus_legacy(self, city_code: str = None, location_name: str = None, check_in: str = None, check_out: str = None, guests: int = 1) -> List[Dict[str, Any]]:
+    async def get_hotels(self, city_code: str = None, location_name: str = None, check_in: str = None, check_out: str = None, guests: int = 1) -> List[Dict[str, Any]]:
         """
-        [LEGACY / ไม่ได้ใช้งานแล้ว] เก็บไว้อ้างอิงเผื่อย้ายกลับไป Amadeus Enterprise ในอนาคต
-        Amadeus self-service API ปิดถาวรตั้งแต่ 17 ก.ค. 2026 — ใช้ get_hotels() (Duffel) แทน
+        Fetch Hotel Offers with flexible location input (Amadeus — สถาปัตยกรรมต้นฉบับ Gemini+Amadeus)
+
+        ⚠️ หมายเหตุ (ก.ย. 2026): Amadeus self-service API portal ปิดถาวรตั้งแต่ 17 ก.ค. 2026
+        คีย์ self-service แบบที่ตั้งค่าไว้ใน .env จะไม่ทำงานอีกต่อไปจนกว่าจะอัปเกรดเป็น Amadeus Enterprise
+        (มีเวอร์ชันที่ใช้งานได้จริงผ่าน Duffel อยู่ที่ AITravelAgent_backup_duffel/ และ _get_hotels_duffel() ในไฟล์นี้)
         """
         token = await self._get_amadeus_token()
 
@@ -1753,18 +1773,12 @@ class TravelOrchestrator:
             logger.error(f"Failed to authenticate with Amadeus (booking/sandbox): {e}")
             raise AmadeusException("Authentication failed with Amadeus API (booking/sandbox)")
     
-    async def create_flight_order(self, flight_offer: Dict[str, Any], travelers: List[Dict[str, Any]]) -> Dict[str, Any]:
+    async def _create_flight_order_duffel(self, flight_offer: Dict[str, Any], travelers: List[Dict[str, Any]]) -> Dict[str, Any]:
         """
-        Create flight order — ผ่าน Duffel API (self-service; Amadeus self-service ปิดถาวรตั้งแต่ 17 ก.ค. 2026)
+        [DISABLED / ไม่ได้ใช้เป็นหลักในต้นฉบับนี้] Create flight order ผ่าน Duffel API
+        โปรเจกต์ต้นฉบับนี้ยึด Gemini+Amadeus เป็นสถาปัตยกรรมหลัก — ใช้ create_flight_order() (Amadeus) แทน
+        เก็บ Duffel implementation นี้ไว้เผื่อสลับกลับมาใช้ในอนาคต (ดู AITravelAgent_backup_duffel/ สำหรับเวอร์ชันที่ใช้งานได้จริง)
         test key (duffel_test_...) = sandbox ไม่คิดเงินจริง, live key = จริง
-
-        Args:
-            flight_offer: Flight offer data from search (รูปทรงแบบ Amadeus ที่ได้จาก get_flights(),
-                          มี _duffel_offer_id ฝังไว้ให้ map กลับไปยัง Duffel offer ตัวจริง)
-            travelers: List of traveler information (รูปแบบเดิม: name/dateOfBirth/gender)
-
-        Returns:
-            {"data": {"id": ..., "booking_reference": ...}} — รูปแบบเดิมที่ app/api/booking.py คาดหวัง
         """
         try:
             duffel = get_duffel_client()
@@ -1775,12 +1789,74 @@ class TravelOrchestrator:
             logger.error(f"Failed to create flight order (Duffel): {e}")
             raise DuffelException(f"Failed to create flight order: {str(e)}")
 
+    async def _create_hotel_booking_duffel(self, hotel_offer: Dict[str, Any], guests: List[Dict[str, Any]]) -> Dict[str, Any]:
+        """
+        [DISABLED / ไม่ได้ใช้เป็นหลักในต้นฉบับนี้] Create hotel booking ผ่าน Duffel Stays API
+        โปรเจกต์ต้นฉบับนี้ยึด Gemini+Amadeus เป็นสถาปัตยกรรมหลัก — ใช้ create_hotel_booking() (Amadeus) แทน
+        ⚠️ ยังไม่ implement เต็มรูปแบบ (ต้องผ่านขั้นตอน quote ก่อนสร้าง booking จริง)
+        """
+        duffel = get_duffel_client()
+        return await duffel.create_hotel_booking(hotel_offer, guests)
+
+    async def create_flight_order(self, flight_offer: Dict[str, Any], travelers: List[Dict[str, Any]]) -> Dict[str, Any]:
+        """
+        Create flight order via Amadeus API (สถาปัตยกรรมต้นฉบับ Gemini+Amadeus)
+        ✅ SECURITY: Only works in sandbox, production is blocked
+
+        ⚠️ หมายเหตุ (ก.ย. 2026): Amadeus self-service API portal ปิดถาวรตั้งแต่ 17 ก.ค. 2026
+        คีย์ self-service แบบที่ตั้งค่าไว้ใน .env จะไม่ทำงานอีกต่อไปจนกว่าจะอัปเกรดเป็น Amadeus Enterprise
+        (มีเวอร์ชันที่ใช้งานได้จริงผ่าน Duffel อยู่ที่ AITravelAgent_backup_duffel/ และ _create_flight_order_duffel() ในไฟล์นี้)
+
+        Args:
+            flight_offer: Flight offer data from search
+            travelers: List of traveler information
+
+        Returns:
+            Order confirmation data
+
+        Raises:
+            AmadeusException: If booking environment is production or API call fails
+        """
+        # ✅ SECURITY: Block production booking
+        booking_env = settings.amadeus_booking_env.lower()
+        if booking_env == "production":
+            error_msg = "🚨 SECURITY: Flight booking in production is NOT ALLOWED! Use sandbox environment only."
+            logger.error(error_msg)
+            raise AmadeusException(error_msg)
+
+        token = await self._get_amadeus_booking_token()
+
+        try:
+            # Use booking base URL (sandbox)
+            response = await self.client.post(
+                f"{self.amadeus_booking_base_url}/v1/booking/flight-orders",
+                json={
+                    "data": {
+                        "type": "flight-order",
+                        "flightOffers": [flight_offer],
+                        "travelers": travelers
+                    }
+                },
+                headers={
+                    "Authorization": f"Bearer {token}",
+                    "Content-Type": "application/json"
+                },
+                timeout=30.0
+            )
+            response.raise_for_status()
+            return response.json()
+        except Exception as e:
+            logger.error(f"Failed to create flight order (sandbox): {e}")
+            raise AmadeusException(f"Failed to create flight order: {str(e)}")
+
     async def create_hotel_booking(self, hotel_offer: Dict[str, Any], guests: List[Dict[str, Any]]) -> Dict[str, Any]:
         """
-        Create hotel booking — ผ่าน Duffel Stays API
-        ⚠️ ยังไม่ implement เต็มรูปแบบ (ต้องผ่านขั้นตอน quote ก่อนสร้าง booking จริง) —
-        คืน DuffelException ที่ชัดเจน แทนการเดี้ยงเงียบๆ; app/api/booking.py จะข้าม hotel นี้
-        แต่ไม่ทำให้การจองเที่ยวบิน/รายการอื่นในบุ๊กกิ้งเดียวกันล้มไปด้วย
+        Create hotel booking via Amadeus API (สถาปัตยกรรมต้นฉบับ Gemini+Amadeus)
+        ✅ SECURITY: Only works in sandbox, production is blocked
+
+        ⚠️ หมายเหตุ (ก.ย. 2026): Amadeus self-service API portal ปิดถาวรตั้งแต่ 17 ก.ค. 2026
+        คีย์ self-service แบบที่ตั้งค่าไว้ใน .env จะไม่ทำงานอีกต่อไปจนกว่าจะอัปเกรดเป็น Amadeus Enterprise
+        (มีเวอร์ชันที่ใช้งานได้จริงผ่าน Duffel อยู่ที่ AITravelAgent_backup_duffel/ และ _create_hotel_booking_duffel() ในไฟล์นี้)
 
         Args:
             hotel_offer: Hotel offer data from search
@@ -1790,10 +1866,46 @@ class TravelOrchestrator:
             Booking confirmation data
 
         Raises:
-            DuffelException: การจองที่พักผ่าน Duffel ยังไม่รองรับในระบบนี้
+            AmadeusException: If booking environment is production or API call fails
         """
-        duffel = get_duffel_client()
-        return await duffel.create_hotel_booking(hotel_offer, guests)
+        # ✅ SECURITY: Block production booking
+        booking_env = settings.amadeus_booking_env.lower()
+        if booking_env == "production":
+            error_msg = "🚨 SECURITY: Hotel booking in production is NOT ALLOWED! Use sandbox environment only."
+            logger.error(error_msg)
+            raise AmadeusException(error_msg)
+
+        token = await self._get_amadeus_booking_token()
+
+        try:
+            # Use booking base URL (sandbox)
+            response = await self.client.post(
+                f"{self.amadeus_booking_base_url}/v3/booking/hotel-bookings",
+                json={
+                    "data": {
+                        "offerId": hotel_offer.get("id"),
+                        "guests": guests,
+                        "payments": [{
+                            "method": "CREDIT_CARD",
+                            "card": {
+                                "vendorCode": "VI",
+                                "cardNumber": "4111111111111111",  # Test card
+                                "expiryDate": "12/25"
+                            }
+                        }]
+                    }
+                },
+                headers={
+                    "Authorization": f"Bearer {token}",
+                    "Content-Type": "application/json"
+                },
+                timeout=30.0
+            )
+            response.raise_for_status()
+            return response.json()
+        except Exception as e:
+            logger.error(f"Failed to create hotel booking (sandbox): {e}")
+            raise AmadeusException(f"Failed to create hotel booking: {str(e)}")
 
     async def delete_flight_order(self, flight_order_id: str) -> None:
         """

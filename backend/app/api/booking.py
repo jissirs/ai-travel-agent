@@ -166,10 +166,12 @@ async def _amadeus_retry_until_success(operation_name: str, coro_fn: Callable[[]
 
 async def _sync_booking_to_amadeus_sandbox(booking_doc: dict, bookings_collection) -> None:
     """
-    ส่งข้อมูลจองทั้งหมดไปยัง Duffel (test key = sandbox ไม่คิดเงินจริง)
-    เที่ยวบิน: ต้องสำเร็จเท่านั้น — ถ้าล้มเหลวจะ raise เพื่อไม่ให้การชำระเงินถูกยืนยัน
-    ที่พัก: Duffel Stays booking ยังไม่ implement เต็มรูปแบบ — ล้มเหลวได้โดยไม่ทำให้บุ๊กกิ้งทั้งหมดล้ม
-            (ชื่อฟังก์ชัน/ฟิลด์ DB คงชื่อเดิม 'amadeus_sync' ไว้เพื่อ backward-compat กับบุ๊กกิ้งเก่า)
+    ส่งข้อมูลจองทั้งหมดไปยัง Amadeus sandbox
+    ต้องสำเร็จเท่านั้น — ถ้า Amadeus ล้มเหลวจะ raise เพื่อไม่ให้การชำระเงินถูกยืนยัน
+
+    ⚠️ หมายเหตุ (ก.ย. 2026): Amadeus self-service API portal ปิดถาวรตั้งแต่ 17 ก.ค. 2026
+    ฟังก์ชันนี้จะ raise เสมอจนกว่าจะอัปเกรดเป็น Amadeus Enterprise
+    (เวอร์ชันที่ใช้งานได้จริงผ่าน Duffel อยู่ที่ AITravelAgent_backup_duffel/)
     """
     if not booking_doc:
         return
@@ -220,7 +222,7 @@ async def _sync_booking_to_amadeus_sandbox(booking_doc: dict, bookings_collectio
             result = await orchestrator.create_flight_order(offer, travelers)
             if result and result.get("data", {}).get("id"):
                 flight_order_ids.append(result["data"]["id"])
-                logger.info(f"Duffel flight order created: {result['data']['id']} for booking {booking_id}")
+                logger.info(f"Amadeus sandbox flight order created: {result['data']['id']} for booking {booking_id}")
     acc = plan.get("accommodation") or {}
     acc_segments = acc.get("segments") if isinstance(acc, dict) else (plan.get("accommodations") or [])
     if not isinstance(acc_segments, list):
@@ -239,11 +241,11 @@ async def _sync_booking_to_amadeus_sandbox(booking_doc: dict, bookings_collectio
             result = await orchestrator.create_hotel_booking(hotel_offer, guests)
             if result and result.get("data", {}).get("id"):
                 hotel_booking_ids.append(result["data"]["id"])
-                logger.info(f"Duffel hotel booking created: {result['data']['id']} for booking {booking_id}")
+                logger.info(f"Amadeus sandbox hotel booking created: {result['data']['id']} for booking {booking_id}")
         except Exception as hotel_err:
-            # ⚠️ Duffel Stays booking ยังไม่ implement เต็มรูปแบบ — ข้ามที่พักนี้ไป
+            # ⚠️ ที่พักจองไม่สำเร็จ (เช่น Amadeus self-service หมดอายุ) — ข้ามที่พักนี้ไป
             # ไม่ทำให้เที่ยวบิน/บุ๊กกิ้งทั้งหมดล้มตามไปด้วย (ต่างจากเที่ยวบินที่ต้องสำเร็จเท่านั้น)
-            logger.warning(f"Duffel hotel booking skipped for booking {booking_id}: {hotel_err}")
+            logger.warning(f"Amadeus hotel booking skipped for booking {booking_id}: {hotel_err}")
     from bson import ObjectId
     update_filter = {"user_id": user_id}
     if len(booking_id) == 24:
@@ -264,7 +266,7 @@ async def _sync_booking_to_amadeus_sandbox(booking_doc: dict, bookings_collectio
             "updated_at": datetime.utcnow().isoformat()
         }}
     )
-    logger.info(f"Booking {booking_id} synced to Duffel: flights={len(flight_order_ids)}, hotels={len(hotel_booking_ids)}")
+    logger.info(f"Booking {booking_id} synced to Amadeus sandbox: flights={len(flight_order_ids)}, hotels={len(hotel_booking_ids)}")
 
 router = APIRouter(prefix="/api/booking", tags=["booking"])
 
@@ -2299,7 +2301,7 @@ async def create_charge(fastapi_request: Request, request: CreateChargeRequest):
                     "updated_at": datetime.utcnow().isoformat(),
                 }}
             )
-            # ✅ Sync ไป Duffel แบบ best-effort เหมือน path ชำระเงินจริง (ไม่บล็อกการชำระเงินถ้า sync ล้มเหลว)
+            # ✅ Sync ไป Amadeus sandbox แบบ best-effort เหมือน path ชำระเงินจริง (ไม่บล็อกการชำระเงินถ้า sync ล้มเหลว)
             # เดิม mock path นี้ไม่เคย sync เลย ทำให้เทส/dev ไม่เห็น flight order จริงแม้ payment "paid" แล้ว
             if mock_paid:
                 async def _do_mock_sync():
@@ -2307,7 +2309,7 @@ async def create_charge(fastapi_request: Request, request: CreateChargeRequest):
                 try:
                     await _amadeus_retry_until_success("sync_booking_mock_promptpay", _do_mock_sync)
                 except Exception as sync_err:
-                    logger.warning(f"Duffel sync failed after mock PromptPay payment (best-effort): {sync_err}")
+                    logger.warning(f"Amadeus sync failed after mock PromptPay payment (best-effort): {sync_err}")
                     try:
                         await bookings_collection.update_one(
                             {"user_id": user_id, "booking_id": request.booking_id},
